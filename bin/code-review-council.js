@@ -12,8 +12,8 @@ const { version } = JSON.parse(readFileSync(new URL("../package.json", import.me
 const HELP = `code-review-council ${version}
 
 Review your changes with the coding-agent CLIs you already have installed.
-Each agent reviews independently; only findings a second reviewer confirms
-are reported.
+Reviewers work independently. Markdown and JSON separate confirmed and
+unconfirmed findings. SARIF includes only confirmed findings.
 
 Usage: code-review-council [options]
 
