@@ -4,12 +4,12 @@
 [![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B-339933)](https://nodejs.org/)
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**A code review council for the coding agents you already have.**
+**Review a Git diff with Claude Code and Codex.**
 
-Claude Code and Codex review your change independently. A finding is confirmed
-only when at least two reviewers support it. The tool uses your existing CLI
-logins and requires no additional API key. Gemini support is disabled in this
-preview while its read-only restrictions are being verified.
+Each CLI reviews the change independently using your existing login. If only
+one reviewer spots a bug, the other gets a chance to confirm or reject it.
+You can [check how the votes work offline](examples/sample-report.md) without
+installing either CLI.
 
 [Real run](#real-run) · [How it works](#how-it-works) ·
 [Quick start](#quick-start) · [Benchmark](docs/benchmark.md) ·
@@ -20,14 +20,14 @@ preview while its read-only restrictions are being verified.
 On October 16, 2026, the council reviewed
 [dayjs commit `e27ee80`](https://github.com/iamkun/dayjs/commit/e27ee8021a512b5770ffe683e010830bb9b6fb6d),
 a small change to the timezone plugin that shipped in dayjs 1.11.22. One run
-with Claude Code and Codex took 5m 42s and confirmed five findings. Three
-distinct runtime bugs were then reproduced against the published dayjs packages:
+with Claude Code and Codex took 5m 42s and confirmed five findings. Separate
+checks against the published dayjs packages reproduced three distinct bugs.
 
 | Confirmed finding | Checked against dayjs on npm |
 | --- | --- |
 | Invalid dates now throw `RangeError` in `.tz()` | Reproduced in 1.11.22. Reported as [#3178](https://github.com/iamkun/dayjs/issues/3178), fixed in 1.11.23 |
-| Negative timestamps with milliseconds get the wrong offset (reported twice in different words) | Reproduced in 1.11.22 and 1.11.23. Open fix: [#3227](https://github.com/iamkun/dayjs/pull/3227) |
-| Wall times in the host's DST gap return the wrong instant | Reproduced in 1.11.22 and 1.11.23. Open fix: [#3219](https://github.com/iamkun/dayjs/pull/3219) |
+| Negative timestamps with milliseconds get the wrong offset (reported twice in different words) | Reproduced in 1.11.22 and 1.11.23. See [PR #3227](https://github.com/iamkun/dayjs/pull/3227) |
+| Wall times in the host's DST gap return the wrong instant | Reproduced in 1.11.22 and 1.11.23. See [PR #3219](https://github.com/iamkun/dayjs/pull/3219) |
 | A new test depends on the current season | Not checked |
 
 None of the three reproduced bugs exist in 1.11.21. The reviewers had no web
@@ -35,14 +35,10 @@ access, but dayjs is public, so the models may have seen related discussion in
 training. This is one run on one change, not an accuracy benchmark.
 [Full report, command and checks](examples/real-run-dayjs.md).
 
-## Why
-
-One AI reviewer is noisy. It flags style, invents problems, and cites the
-wrong line, so people stop reading its comments. Inspired by Andrej Karpathy's
-[llm-council](https://github.com/karpathy/llm-council), this asks several
-agents and keeps only what they agree on.
-
 ## How it works
+
+Inspired by Andrej Karpathy's [llm-council](https://github.com/karpathy/llm-council),
+the tool lets reviewers check each other's findings without seeing who wrote them.
 
 1. **Review.** Each agent reviews the diff in a separate session, with
    read-only tools and access to repository context.
@@ -62,10 +58,9 @@ Two sessions of one model are a cross-check, not independent evidence of accurac
 
 Requires Node.js 20+, Git, macOS or Linux, and at least one of
 [Claude Code](https://code.claude.com/docs/en/overview) or
-[Codex](https://github.com/openai/codex), signed in. See the tested versions below.
-Use the tested CLI versions below. Missing flags or failed MCP configuration
-checks stop the review; future CLI behavior and configuration changes need
-fresh verification.
+[Codex](https://github.com/openai/codex), signed in. You don't need a separate
+API key. Use the [tested CLI versions](#status). Missing flags or failed MCP
+configuration checks stop the review.
 
 ```bash
 npm install -g @ashishkaloge/code-review-council@0.1.1
@@ -111,9 +106,11 @@ skills directory and ask for a council review.
 1 finding was dropped for citing a line outside the diff.
 ```
 
-This example is shortened for readability. The reviewers in the
-[full example](examples/sample-report.md) are the scripted test agents, so
-the findings are illustrative, not a model's review.
+The [cart example](examples/sample-report.md) shows the diff and the full
+Markdown report from two scripted reviewers. Use `--format json` to inspect
+the votes and the findings dropped before voting. SARIF includes only
+confirmed findings. Check that the review completed before relying on an
+empty report.
 
 ## Options
 
@@ -143,9 +140,8 @@ to a host agent such as Claude Code or Codex, which then uses its own
 subscription. [rcl](https://github.com/allocator-one/rcl) calls provider APIs,
 OpenRouter or an OpenAI-compatible endpoint. This tool starts separate Claude
 Code and Codex review sessions itself, drops findings that cite lines outside
-the diff, and keeps a finding only when another reviewer independently reports
-it or confirms it in an anonymous vote. Whether that reviews better has not
-been measured; see the benchmark.
+the diff, and separates confirmed findings from those that lack support.
+The [benchmark](#benchmark) will test whether this improves review accuracy.
 
 ## Benchmark
 

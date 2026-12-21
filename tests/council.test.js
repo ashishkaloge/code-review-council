@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { AgentError } from "../src/agents.js";
 import { clusterFindings, runCouncil, seatReviewers } from "../src/council.js";
 import { parseDiff } from "../src/diff.js";
+import { toJson, toMarkdown } from "../src/report.js";
 
 const FILES = parseDiff(`diff --git a/src/pay.js b/src/pay.js
 index 1..2 100644
@@ -48,6 +50,37 @@ const council = (options) =>
 
 test("seats repeated agents as separate reviewers", () => {
   assert.deepEqual(seatReviewers(["claude", "claude", "codex"]).map((s) => s.id), ["claude#1", "claude#2", "codex"]);
+});
+
+test("cart report matches the example with 2 confirmed, 1 unconfirmed and 1 dropped", async () => {
+  const example = readFileSync(new URL("../examples/sample-report.md", import.meta.url), "utf8");
+  const [intro, markdown] = example.replace(/\r\n/g, "\n").split("\n---\n");
+  const diff = intro.match(/```diff\n([\s\S]+?)\n```/);
+  assert.ok(diff && markdown, "expected a diff and report in the example");
+
+  const loop = {
+    file: "cart.js", line: 3, severity: "high", title: "Loop reads one item past the end",
+    explanation: "The loop runs once past the last item. Reading its price throws a TypeError.",
+  };
+  const discount = {
+    file: "cart.js", line: 4, severity: "medium", title: "Discount is not bounded",
+    explanation: "Once the loop is fixed, a discount above 100 percent can turn a positive total negative.",
+  };
+  const rename = {
+    file: "cart.js", line: 1, severity: "low", title: "Rename total to computeTotal",
+    explanation: "Make the function name more descriptive.",
+  };
+  const { runAgent } = scripted({
+    reviews: { claude: [loop, discount, { ...loop, line: 99 }], codex: [loop, rename] },
+    votes: { claude: "reject", codex: "confirm" },
+  });
+  const result = await council({ files: parseDiff(diff[1]), agents: ["claude", "codex"], runAgent });
+  assert.equal(result.complete, true);
+  const report = JSON.parse(toJson(result));
+  assert.deepEqual(report.confirmed.map((f) => f.line), [3, 4]);
+  assert.deepEqual(report.unconfirmed.map((f) => f.line), [1]);
+  assert.deepEqual(report.unanchored.map((f) => f.line), [99]);
+  assert.equal(toMarkdown({ ...result, ms: 0 }).trim(), markdown.trim());
 });
 
 test("identical independent claims confirm without a vote", async () => {

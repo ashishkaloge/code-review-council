@@ -1,18 +1,25 @@
-# Example report
+# How a Git diff becomes a review report
 
-This is an illustrative report for a small change to `cart.js`. The findings
-come from scripted test agents, not a live Claude or Codex review. Formatting
-has been shortened for readability.
-It shows the report format and how confirmation works:
+Two scripted reviewers check a change to `cart.js`. They agree on two
+findings, disagree on one and cite one line outside the diff.
 
-- the loop bug was reported by both reviewers independently;
-- the discount finding was reported by one reviewer and confirmed by the other in the anonymous vote;
-- the rename suggestion was rejected in the vote, so it stays unconfirmed;
-- one finding cited a line outside the change and was dropped.
+## Check the report offline
 
-The diff under review:
+From the root of a [source checkout](../CONTRIBUTING.md), run this test
+with Node.js 20 or newer. It reads the diff below and compares the council's
+Markdown output with the report on this page. It never starts Claude Code or
+Codex.
+
+```bash
+node --test --test-name-pattern="cart report" tests/council.test.js
+```
+
+## What the reviewers saw
 
 ```diff
+diff --git a/cart.js b/cart.js
+--- a/cart.js
++++ b/cart.js
 @@ -1,5 +1,5 @@
  export function total(items, discount) {
    let sum = 0;
@@ -22,6 +29,17 @@ The diff under review:
 +  return sum - (sum * discount) / 100;
  }
 ```
+
+| Location | What happened | JSON field |
+| --- | --- | --- |
+| `cart.js:3` | Both reviewers reported the same loop bug independently. No vote was needed. | `confirmed` |
+| `cart.js:4` | Claude reported the discount issue and Codex voted to confirm it. | `confirmed` |
+| `cart.js:1` | The function name appears in the diff as context. Codex suggested a rename and Claude rejected it. | `unconfirmed` |
+| `cart.js:99` | The line is outside the diff, so the council dropped the finding before voting. | `unanchored` |
+
+Confirmation measures agreement. To check the loop bug yourself, trace an
+empty cart. The loop starts at zero, so `0 <= 0` passes and `items[0].price`
+throws before the discount calculation runs.
 
 ---
 
@@ -38,13 +56,13 @@ Reviewers: claude, codex. Diff: 1 file, +2 -2. Time: 0s. A finding needs 2 revie
 
 `cart.js:3`, high. Found independently by claude, codex.
 
-`i <= items.length` makes the last pass read `items[items.length]`, which is undefined, so `.price` throws a TypeError for every non-empty cart.
+The loop runs once past the last item. Reading its price throws a TypeError.
 
 ### 2. Discount is not bounded
 
 `cart.js:4`, medium. Found by claude; confirmed by codex.
 
-A discount above 100 or below 0 produces a negative total or a surcharge. Nothing in the change validates it.
+Once the loop is fixed, a discount above 100 percent can turn a positive total negative.
 
 <details><summary>1 unconfirmed (required agreement not reached)</summary>
 

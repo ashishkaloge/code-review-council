@@ -85,8 +85,8 @@ npm packages. The seasonal-test finding was not checked.
 | # | Finding | Result |
 | --- | --- | --- |
 | 2 | Invalid dates now throw | Reproduced in 1.11.22, not in 1.11.21. This is the bug reported in [#3178](https://github.com/iamkun/dayjs/issues/3178); fixed in 1.11.23. |
-| 3, 4 | Negative timestamps with milliseconds get the wrong offset | One defect, reported twice in different words. Reproduced in 1.11.22 and 1.11.23, not in 1.11.21. An open community fix exists: [#3227](https://github.com/iamkun/dayjs/pull/3227). |
-| 1 | Wall times in the host's DST gap return the wrong instant | Reproduced in 1.11.22 and 1.11.23 with `TZ=Europe/Paris`, not in 1.11.21. An open community fix exists: [#3219](https://github.com/iamkun/dayjs/pull/3219). |
+| 3, 4 | Negative timestamps with milliseconds get the wrong offset | One defect, reported twice in different words. Reproduced in 1.11.22 and 1.11.23, not in 1.11.21. See [PR #3227](https://github.com/iamkun/dayjs/pull/3227). |
+| 1 | Wall times in the host's DST gap return the wrong instant | Reproduced in 1.11.22 and 1.11.23 with `TZ=Europe/Paris`, not in 1.11.21. See [PR #3219](https://github.com/iamkun/dayjs/pull/3219). |
 | 5 | A new test depends on the current season | Not checked. |
 
 Nothing was dropped for citing lines outside the diff, and no finding was left
